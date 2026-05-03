@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Aposte o seu Número</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            font-family: 'Arial Black', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 45px;
+            text-shadow: 4px 4px 0px #000;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+        }
+
+        .roulette-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -35px;
+            width: 0; height: 0;
+            border-left: 25px solid transparent;
+            border-right: 25px solid transparent;
+            border-top: 60px solid #ff0000;
+            z-index: 10;
+            filter: drop-shadow(0px 5px 3px rgba(0,0,0,0.6));
+        }
+
+        .wheel-container {
+            width: 400px;
+            height: 400px;
+            border: 15px solid #fff;
+            border-radius: 50%;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            transition: transform 5s cubic-bezier(0.14, 0.8, 0.2, 1);
+        }
+
+        .num-wrapper {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+
+        .num {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 35px;
+            color: white;
+            text-shadow: 2px 2px 5px #000;
+        }
+
+        button {
+            margin-top: 50px;
+            padding: 20px 60px;
+            font-size: 28px;
+            background: #ff4757;
+            color: white;
+            border: 5px solid #fff;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0px #c0392b;
+            text-transform: uppercase;
+            transition: 0.1s;
+        }
+
+        button:active { transform: translateY(5px); box-shadow: 0 3px 0px #c0392b; }
+
+        #resultModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #resultNumber {
+            font-size: 200px;
+            color: #fed330;
+            margin: 0;
+            text-shadow: 0 0 80px rgba(254, 211, 48, 0.8);
+        }
+
+        .confetti {
+            position: absolute; width: 15px; height: 15px; z-index: 101;
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+    </style>
+</head>
+<body>
+
+    <h1>APOSTE O SEU NÚMERO</h1>
+    
+    <div class="roulette-wrapper">
+        <div class="pointer"></div>
+        <div class="wheel-container">
+            <div id="wheel"></div>
+        </div>
+    </div>
+
+    <button id="spinBtn" onclick="spin()">APOSTAR</button>
+
+    <div id="resultModal">
+        <h2 style="font-size: 50px; color: #fff; margin-bottom: -20px;">NÚMERO SORTEADO</h2>
+        <p id="resultNumber">?</p>
+        <button onclick="closeModal()" style="background: #2ed573; box-shadow: 0 8px 0 #219150;">JOGAR NOVAMENTE</button>
+    </div>
+
+    <script>
+        const wheel = document.getElementById('wheel');
+        const modal = document.getElementById('resultModal');
+        const resultDisplay = document.getElementById('resultNumber');
+        
+        const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd', '#45aaf2', '#26de81', '#fed330', '#eb4d4b', '#6ab04c'];
+        const total = 11;
+        const degPerSlice = 360 / total;
+        
+        let isFirst = true;
+        let currentRotation = 0;
+
+        let gradientParts = [];
+        for (let i = 0; i < total; i++) {
+            let start = i * degPerSlice;
+            let end = (i + 1) * degPerSlice;
+            gradientParts.push(`${colors[i]} ${start}deg ${end}deg`);
+        }
+        wheel.style.background = `conic-gradient(${gradientParts.join(', ')})`;
+
+        for (let i = 0; i < total; i++) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'num-wrapper';
+            wrapper.style.transform = `rotate(${(i * degPerSlice) + (degPerSlice / 2)}deg)`;
+            
+            const numSpan = document.createElement('div');
+            numSpan.className = 'num';
+            numSpan.innerText = i;
+            
+            wrapper.appendChild(numSpan);
+            wheel.appendChild(wrapper);
+        }
+
+        // NOVO SOM DE CASSINO (SINTETIZADOR 100% GARANTIDO)
+        function playJackpotSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            // Frequências musicais que criam euforia (Arpejo maior)
+            const notes = [440, 554, 659, 880, 554, 659, 880, 1108, 880, 1108, 1318, 1760];
+            let time = ctx.currentTime;
+            
+            notes.forEach((freq) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'square'; // Som estilo fliperama
+                osc.frequency.value = freq;
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(0.1, time + 0.02);
+                gain.gain.linearRampToValueAtTime(0, time + 0.1);
+                
+                osc.start(time);
+                osc.stop(time + 0.1);
+                time += 0.08; // Velocidade do som
+            });
+        }
+
+        function createConfetti() {
+            for(let i=0; i<100; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                c.style.top = '-20px';
+                c.style.animationDuration = (2 + Math.random() * 2) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 4000);
+            }
+        }
+
+        function spin() {
+            document.getElementById('spinBtn').disabled = true;
+            
+            let target;
+            if (isFirst) { 
+                target = 7; 
+                isFirst = false; 
+            } else { 
+                target = Math.floor(Math.random() * total); 
+            }
+
+            const targetAngle = (target * degPerSlice) + (degPerSlice / 2);
+            const baseRotation = currentRotation - (currentRotation % 360);
+            
+            currentRotation = baseRotation - (360 * 8) - targetAngle;
+            
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                playJackpotSound(); // Chama o som da vitória
+                createConfetti();
+                resultDisplay.innerText = target;
+                modal.style.display = 'flex';
+            }, 5000);
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            document.getElementById('spinBtn').disabled = false;
+        }
+    </script>
+</body>
+</html>
